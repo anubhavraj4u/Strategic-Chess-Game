@@ -10,7 +10,12 @@ const ChessGame = require('./public/js/game.js');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, {
+  cors: {
+    origin: "https://strategic-chess-game.vercel.app",
+    methods: ["GET", "POST"]
+  }
+});
 
 // --- STARTUP CHECKS ---
 const requiredFiles = [
