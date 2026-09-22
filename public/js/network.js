@@ -20,7 +20,7 @@ class NetworkGame {
     connect() {
         if (this.socket && this.socket.connected) return;
 
-        this.socket = io();
+        this.socket = io("https://strategic-chess-game.onrender.com");
 
         this.socket.on('connect', () => {
             if (this.callbacks.onStatus) this.callbacks.onStatus('connected');
