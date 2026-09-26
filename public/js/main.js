@@ -21,11 +21,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const clock = new ChessClock(10, (loserColor) => {
         game.timeoutLoss(loserColor);
         storage.saveSession(game, clock, opponentMode);
-
-        if (opponentMode === 'p2p') {
-            cleanupOnlineGame();
-        }
-
         triggerSound('gameOver');
         updateAll();
     });
@@ -45,13 +40,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // --- ONLINE GAME CLEANUP ---
-    function cleanupOnlineGame() {
-        if (opponentMode === 'p2p' && netGame) {
-            netGame.clearRoom();
-        }
-    }
-
     // --- NETWORK SETUP ---
     try {
         netGame = new NetworkGame({
@@ -64,17 +52,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 triggerSound();
                 handleTurnSwitch(false);
             },
-
             onSync: (state) => {
                 game.fromJSON(state);
                 ui.createBoard(game, selectedSquare, onSquareClick);
-
-                if (game.gameOver) {
-                    cleanupOnlineGame();
-                    updateAll();
-                }
+                if (game.gameOver) updateAll();
             },
-
             onGameStart: (myColor) => {
                 isGameStarted = true;
                 netGame.myColor = myColor;
@@ -87,30 +69,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 ui.setGameActive(true);
                 ui.playSound('gameStart');
             },
-
             onRoomCreated: (roomId) => {
                 ui.showNetCreated(roomId);
             },
-
             onResign: (color) => {
                 alert(`Opponent (${color}) Resigned!`);
                 game.resign(color);
                 clock.stop();
-
-                cleanupOnlineGame();
-
                 updateAll();
                 ui.playSound('gameOver');
             },
-
             onDrawOffered: () => {
                 ui.showDrawModal();
             },
-
             onDrawDeclined: () => {
                 alert("Opponent declined the draw.");
             },
-
             onOpponentStatus: (data) => {
                 if (data.status === 'disconnected') {
                     ui.startDisconnectTimer(data.timeout);
@@ -118,26 +92,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     ui.clearDisconnectTimer();
                 }
             },
-
             onGameAbandoned: (data) => {
                 game.gameOver = true;
                 game.winner = data.winner;
                 game.status = `timeout (${data.reason})`;
                 clock.stop();
-
-                cleanupOnlineGame();
-
                 updateAll();
                 ui.playSound('gameOver');
             },
-
             onSpectatorMode: () => {
                 isGameStarted = true;
                 myNetColor = 'spectator';
                 ui.setSpectatorMode();
                 ui.createBoard(game, selectedSquare, onSquareClick);
             },
-
             onStatus: (msg) => {
                 ui.updateNetStatus(msg);
             }
@@ -158,7 +126,6 @@ document.addEventListener('DOMContentLoaded', () => {
             alert("For Online Play, use the connection panel above.");
             return;
         }
-
         game.initBoard();
         clock.reset();
         selectedSquare = null;
@@ -180,27 +147,13 @@ document.addEventListener('DOMContentLoaded', () => {
     ui.bindResign(() => {
         if (isGameStarted && !game.gameOver) {
             let colorToResign = game.turn;
-
-            if (opponentMode === 'cpu' || opponentMode === 'llm') {
-                colorToResign = 'white';
-            }
-
-            if (opponentMode === 'p2p') {
-                colorToResign = myNetColor;
-            }
+            if (opponentMode === 'cpu' || opponentMode === 'llm') colorToResign = 'white';
+            if (opponentMode === 'p2p') colorToResign = myNetColor;
 
             game.resign(colorToResign);
-
-            if (opponentMode === 'p2p' && netGame) {
-                netGame.sendResign();
-            }
+            if (opponentMode === 'p2p' && netGame) netGame.sendResign();
 
             clock.stop();
-
-            if (opponentMode === 'p2p') {
-                cleanupOnlineGame();
-            }
-
             updateAll();
             ui.playSound('gameOver');
         }
@@ -213,7 +166,6 @@ document.addEventListener('DOMContentLoaded', () => {
             netGame.sendDrawOffer();
             ui.drawBtn.disabled = true;
             ui.drawBtn.innerText = "Sent...";
-
             setTimeout(() => {
                 ui.drawBtn.disabled = false;
                 ui.drawBtn.innerText = "Draw";
@@ -245,7 +197,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // P2P Events
     ui.bindNetCreate(() => netGame.createRoom());
     ui.bindNetJoinMode(() => { });
-
     ui.bindNetConnect((roomId) => {
         if (roomId) netGame.joinRoom(roomId);
     });
@@ -260,26 +211,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const urlObj = new URL(fullUrl);
             const modelsUrl = `${urlObj.origin}/api/models`;
             const headers = {};
-
             if (config.key) headers['Authorization'] = `Bearer ${config.key}`;
 
             const res = await fetch(modelsUrl, { headers });
-
             if (!res.ok) throw new Error('Failed to fetch');
-
             const json = await res.json();
             const models = json.data || [];
 
-            ui.populateModels(
-                models,
-                localStorage.getItem('chess_llm_model')
-            );
-
+            ui.populateModels(models, localStorage.getItem('chess_llm_model'));
             storage.saveSettings(ui);
 
             ui.refreshModelsBtn.innerText = '✓';
             setTimeout(() => ui.refreshModelsBtn.innerText = '↻', 2000);
-
         } catch (e) {
             console.error(e);
             ui.refreshModelsBtn.innerText = '❌';
@@ -291,14 +234,12 @@ document.addEventListener('DOMContentLoaded', () => {
     ui.bindRestore(
         () => { // Yes
             const session = storage.loadSession();
-
             game.fromJSON(session.game);
             clock.whiteTime = session.whiteTime;
             clock.blackTime = session.blackTime;
             opponentMode = session.opponentMode;
 
             ui.setOpponentMode(opponentMode);
-
             if (opponentMode === 'llm') {
                 const config = ui.getLLMConfig();
                 llmAI = new LLMPlayer(config.url, config.model, config.key);
@@ -310,16 +251,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!game.gameOver) {
                 clock.start(game.turn);
-
-                if (
-                    game.turn === 'black' &&
-                    (opponentMode === 'cpu' || opponentMode === 'llm')
-                ) {
+                if (game.turn === 'black' && (opponentMode === 'cpu' || opponentMode === 'llm')) {
                     handleTurnSwitch();
                 }
             }
         },
-
         () => { // No
             storage.clearSession();
         }
@@ -334,209 +270,92 @@ document.addEventListener('DOMContentLoaded', () => {
         if (myNetColor === 'spectator') return;
 
         // Turn Block
-        if (
-            (opponentMode === 'cpu' || opponentMode === 'llm') &&
-            game.turn === 'black'
-        ) return;
-
-        if (
-            opponentMode === 'p2p' &&
-            game.turn !== myNetColor
-        ) return;
+        if ((opponentMode === 'cpu' || opponentMode === 'llm') && game.turn === 'black') return;
+        if (opponentMode === 'p2p' && game.turn !== myNetColor) return;
 
         if (!selectedSquare) {
             const piece = game.getPieceAt(row, col);
-
             if (piece !== '') {
-                const pieceColor =
-                    (piece === piece.toUpperCase())
-                        ? 'white'
-                        : 'black';
-
+                const pieceColor = (piece === piece.toUpperCase()) ? 'white' : 'black';
                 if (pieceColor === game.turn) {
                     selectedSquare = { row, col };
-                    ui.createBoard(
-                        game,
-                        selectedSquare,
-                        onSquareClick
-                    );
+                    ui.createBoard(game, selectedSquare, onSquareClick);
                 }
             }
         } else {
-
-            if (
-                selectedSquare.row === row &&
-                selectedSquare.col === col
-            ) {
-                selectedSquare = null;
-
-                ui.createBoard(
-                    game,
-                    selectedSquare,
-                    onSquareClick
-                );
-
+            if (selectedSquare.row === row && selectedSquare.col === col) {
+                selectedSquare = null; // Deselect
+                ui.createBoard(game, selectedSquare, onSquareClick);
             } else {
-
-                const moveData = {
-                    fromRow: selectedSquare.row,
-                    fromCol: selectedSquare.col,
-                    toRow: row,
-                    toCol: col
-                };
+                // Attempt Move
+                const moveData = { fromRow: selectedSquare.row, fromCol: selectedSquare.col, toRow: row, toCol: col };
 
                 // Check for Promotion
-                const piece = game.getPieceAt(
-                    moveData.fromRow,
-                    moveData.fromCol
-                );
-
-                const isPawn =
-                    piece.toLowerCase() === 'p';
-
-                const isLastRank =
-                    (game.turn === 'white' && row === 0) ||
-                    (game.turn === 'black' && row === 7);
+                const piece = game.getPieceAt(moveData.fromRow, moveData.fromCol);
+                const isPawn = piece.toLowerCase() === 'p';
+                const isLastRank = (game.turn === 'white' && row === 0) || (game.turn === 'black' && row === 7);
 
                 if (isPawn && isLastRank) {
-
-                    ui.showPromotionModal(
-                        game.turn,
-                        (chosenPiece) => {
-                            executeMove(
-                                moveData,
-                                chosenPiece
-                            );
-                        }
-                    );
-
+                    ui.showPromotionModal(game.turn, (chosenPiece) => {
+                        executeMove(moveData, chosenPiece);
+                    });
                 } else {
-
-                    executeMove(
-                        moveData,
-                        'q'
-                    );
+                    executeMove(moveData, 'q');
                 }
             }
         }
     }
 
     function executeMove(moveData, promoteTo) {
-
-        const success = game.movePiece(
-            moveData.fromRow,
-            moveData.fromCol,
-            moveData.toRow,
-            moveData.toCol,
-            promoteTo
-        );
+        const success = game.movePiece(moveData.fromRow, moveData.fromCol, moveData.toRow, moveData.toCol, promoteTo);
 
         if (success) {
-
             selectedSquare = null;
 
-            if (
-                moveData.toRow === 0 ||
-                moveData.toRow === 7
-            ) {
-
-                const piece = game.getPieceAt(
-                    moveData.toRow,
-                    moveData.toCol
-                );
-
-                if (piece.toLowerCase() !== 'p') {
-                    ui.playSound('promote');
-                } else {
-                    triggerSound();
-                }
-
+            if (moveData.toRow === 0 || moveData.toRow === 7) {
+                const piece = game.getPieceAt(moveData.toRow, moveData.toCol);
+                if (piece.toLowerCase() !== 'p') ui.playSound('promote');
+                else triggerSound();
             } else {
                 triggerSound();
             }
 
-            if (
-                opponentMode === 'p2p' &&
-                netGame
-            ) {
+            if (opponentMode === 'p2p' && netGame) {
                 moveData.promoteTo = promoteTo;
                 netGame.sendMove(moveData);
             }
-
             handleTurnSwitch(true);
-
         } else {
-
-            const targetPiece = game.getPieceAt(
-                moveData.toRow,
-                moveData.toCol
-            );
-
+            const targetPiece = game.getPieceAt(moveData.toRow, moveData.toCol);
             if (targetPiece) {
-
-                const pieceColor =
-                    (targetPiece === targetPiece.toUpperCase())
-                        ? 'white'
-                        : 'black';
-
+                const pieceColor = (targetPiece === targetPiece.toUpperCase()) ? 'white' : 'black';
                 if (pieceColor === game.turn) {
-                    selectedSquare = {
-                        row: moveData.toRow,
-                        col: moveData.toCol
-                    };
+                    selectedSquare = { row: moveData.toRow, col: moveData.toCol };
                 }
             }
-
-            ui.createBoard(
-                game,
-                selectedSquare,
-                onSquareClick
-            );
+            ui.createBoard(game, selectedSquare, onSquareClick);
         }
     }
 
     function handleTurnSwitch(triggerAI = true) {
-
-        ui.createBoard(
-            game,
-            selectedSquare,
-            onSquareClick
-        );
-
-        storage.saveSession(
-            game,
-            clock,
-            opponentMode
-        );
+        ui.createBoard(game, selectedSquare, onSquareClick);
+        storage.saveSession(game, clock, opponentMode);
 
         if (game.gameOver) {
-
             clock.stop();
-
             ui.updateStatus(game);
-
-            if (opponentMode === 'p2p') {
-                cleanupOnlineGame();
-            }
-
             return;
         }
 
         // IMPORTANT: Start the clock BEFORE triggering synchronous AI logic
         clock.start(game.turn);
 
-        if (
-            triggerAI &&
-            game.turn === 'black'
-        ) {
-
+        if (triggerAI && game.turn === 'black') {
             if (opponentMode === 'cpu') {
-
                 isProcessingMove = true;
 
                 // If expert, we might want to show loading to indicate it's thinking harder
                 const difficulty = ui.getDifficulty();
-
                 if (difficulty === 'expert') {
                     ui.setBoardLocked(true);
                     ui.setLoading(true);
@@ -544,41 +363,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // setTimeout allows the UI to render the clock start before blocking the thread
                 setTimeout(runBasicCPU, 100);
-
-            } else if (opponentMode === 'llm') {
-
+            }
+            else if (opponentMode === 'llm') {
                 isProcessingMove = true;
                 ui.setBoardLocked(true);
                 ui.setLoading(true);
-
                 setTimeout(runLLMAgent, 100);
             }
         }
     }
 
     function runBasicCPU() {
-
         if (game.gameOver) return;
 
         const difficulty = ui.getDifficulty();
-
         // This calculateBestMove is blocking.
         // Because clock.js now uses Delta Time, as soon as this line finishes,
         // the clock will "jump" to the correct subtracted time.
-        const move = basicAI.calculateBestMove(
-            game,
-            difficulty
-        );
+        const move = basicAI.calculateBestMove(game, difficulty);
 
         if (move) {
-            game.movePiece(
-                move.fromRow,
-                move.fromCol,
-                move.toRow,
-                move.toCol,
-                'q'
-            );
-
+            game.movePiece(move.fromRow, move.fromCol, move.toRow, move.toCol, 'q');
             triggerSound();
         }
 
@@ -587,109 +392,52 @@ document.addEventListener('DOMContentLoaded', () => {
         ui.setLoading(false);
 
         isProcessingMove = false;
-
         handleTurnSwitch();
     }
 
     async function runLLMAgent() {
-
         if (game.gameOver) return;
-
         const move = await llmAI.getBestMove(game);
-
         if (move) {
-
-            const success = game.movePiece(
-                move.fromRow,
-                move.fromCol,
-                move.toRow,
-                move.toCol,
-                'q'
-            );
-
-            if (success) {
-                triggerSound();
-            } else {
-                runBasicCPU();
-            }
-
+            const success = game.movePiece(move.fromRow, move.fromCol, move.toRow, move.toCol, 'q');
+            if (success) triggerSound();
+            else runBasicCPU();
         } else {
             runBasicCPU();
         }
-
         ui.setBoardLocked(false);
         ui.setLoading(false);
-
         isProcessingMove = false;
-
         handleTurnSwitch();
     }
 
     function updateAll() {
-
-        ui.updateTimers(
-            clock,
-            isGameStarted,
-            game.gameOver,
-            game.turn
-        );
-
+        ui.updateTimers(clock, isGameStarted, game.gameOver, game.turn);
         ui.updateStatus(game);
-
-        ui.createBoard(
-            game,
-            selectedSquare,
-            onSquareClick
-        );
+        ui.createBoard(game, selectedSquare, onSquareClick);
     }
 
     // --- STARTUP ---
-
     storage.loadSettings(ui);
-
     opponentMode = ui.getOpponentMode();
-
-    ui.createBoard(
-        game,
-        selectedSquare,
-        onSquareClick
-    );
+    ui.createBoard(game, selectedSquare, onSquareClick);
 
     // UI Update Loop
     setInterval(() => {
-
-        ui.updateTimers(
-            clock,
-            isGameStarted,
-            game.gameOver,
-            game.turn
-        );
-
+        ui.updateTimers(clock, isGameStarted, game.gameOver, game.turn);
     }, 100);
 
     // AUTO REJOIN LOGIC
     if (opponentMode === 'p2p') {
-
-        const lastRoom =
-            localStorage.getItem('chess_last_room');
-
+        const lastRoom = localStorage.getItem('chess_last_room');
         if (lastRoom) {
-
-            console.log(
-                "Attempting auto-reconnect to room:",
-                lastRoom
-            );
-
+            console.log("Attempting auto-reconnect to room:", lastRoom);
             ui.netRoomInput.value = lastRoom;
-
             netGame.joinRoom(lastRoom);
-
             ui.netStep1.style.display = 'none';
             ui.netStep2.style.display = 'flex';
         }
-
     } else if (storage.hasSavedSession()) {
-
         ui.restoreModal.style.display = 'flex';
     }
 });

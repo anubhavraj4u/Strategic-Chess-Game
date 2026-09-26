@@ -20,7 +20,7 @@ class NetworkGame {
     connect() {
         if (this.socket && this.socket.connected) return;
 
-        this.socket = io("https://strategic-chess-game.onrender.com");
+        this.socket = io();
 
         this.socket.on('connect', () => {
             if (this.callbacks.onStatus) this.callbacks.onStatus('connected');
@@ -122,12 +122,5 @@ class NetworkGame {
 
     saveRoomId(id) {
         localStorage.setItem('chess_last_room', id);
-    }
-
-    // Clear finished online game state
-    clearRoom() {
-        this.roomId = null;
-        this.myColor = null;
-        localStorage.removeItem('chess_last_room');
     }
 }
