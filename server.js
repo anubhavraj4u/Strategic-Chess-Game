@@ -10,12 +10,7 @@ const ChessGame = require('./public/js/game.js');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, {
-  cors: {
-    origin: "https://strategic-chess-game.vercel.app",
-    methods: ["GET", "POST"]
-  }
-});
+const io = new Server(server);
 
 // --- STARTUP CHECKS ---
 const requiredFiles = [
@@ -70,6 +65,7 @@ io.on('connection', (socket) => {
 
     // --- JOIN / RECONNECT ROOM ---
     socket.on('join_room', ({ roomId, userId }) => {
+        if (typeof roomId !== 'string' || !userId) return;
         roomId = roomId.toUpperCase();
         const room = rooms.get(roomId);
 
@@ -123,6 +119,7 @@ io.on('connection', (socket) => {
 
         const isWhite = room.white && socket.id === room.white.socketId;
         const isBlack = room.black && socket.id === room.black.socketId;
+        if (!isWhite && !isBlack) return; // spectators / strangers can't move
         const currentTurn = room.game.turn;
 
         if ((isWhite && currentTurn !== 'white') || (isBlack && currentTurn !== 'black')) {
@@ -169,8 +166,9 @@ io.on('connection', (socket) => {
             room.game.winner = 'draw (agreement)';
             io.to(roomId).emit('sync_state', room.game.toJSON());
         } else {
+            if (!room.black) return;
             const target = (socket.id === room.white.socketId) ? room.black.socketId : room.white.socketId;
-            if (target) io.to(target).emit('draw_declined');
+            io.to(target).emit('draw_declined');
         }
     });
 

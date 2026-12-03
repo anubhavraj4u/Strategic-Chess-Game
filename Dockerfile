@@ -1,10 +1,10 @@
 # VERSION: 1.0.0
-FROM node:18-alpine
+FROM node:20-alpine
 
 WORKDIR /app
 
-COPY package.json .
-RUN npm install
+COPY package*.json ./
+RUN npm ci --omit=dev
 
 COPY . .
 

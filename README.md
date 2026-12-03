@@ -1,9 +1,9 @@
-# Node.js Open Chess (v5.1.0)
+# ♟️ Strategic Chess Game
 
-![open Chess](./images/image-2025-12-16-183403.png)
+![Strategic Chess Game](./images/image-2025-12-16-183403.png)
 
-> [!TIP]  
-> **Give it a try: https://chess.internode.info/**
+> [!TIP]
+> **Play it live: https://strategic-chess-game.onrender.com**
 
 A feature-rich, containerized, and modular Chess application built with Node.js, Socket.io, and Vanilla JavaScript. This project features a polished "Marble" UI, drag-and-drop mechanics, real-time multiplayer, and advanced AI integration allowing you to play against Local CPU or Large Language Models (LLMs) via API.
 
@@ -69,8 +69,8 @@ A feature-rich, containerized, and modular Chess application built with Node.js,
 
 ### 1. Clone and Install
 ```bash
-git clone https://github.com/your-username/node-marble-chess.git
-cd node-marble-chess
+git clone https://github.com/anubhavraj4u/Strategic-Chess-Game.git
+cd Strategic-Chess-Game
 npm install
 ```
 
@@ -110,7 +110,7 @@ The application will launch at `http://localhost:3000`.
 *   **`js/opponent.js`**: Local Minimax AI logic.
 *   **`js/llm-player.js`**: Integration layer for communicating with LLM APIs.
 *   **`js/storage.js`**: Handles saving/loading settings and sessions to `localStorage`.
-*   **`server.js`**: (Assuming existence) Node.js/Socket.io backend.
+*   **`server.js`**: Express + Socket.io server: serves the frontend and manages multiplayer rooms.
 
 ---
 
@@ -125,6 +125,18 @@ The application will launch at `http://localhost:3000`.
 
 ---
 
-## 📝 License
+## ☁️ Deployment (Render)
 
-This project is open-source. Feel free to modify and distribute.
+One Render **Web Service** hosts both the frontend and the Socket.io server:
+
+*   **Runtime:** Node
+*   **Build Command:** `npm install`
+*   **Start Command:** `npm start`
+
+Render sets `PORT` automatically. Or run with Docker: `docker compose up --build` → `http://localhost:3000`.
+
+---
+
+## 📝 License & Credits
+
+MIT License. Built on top of the open-source marble chess project by [pkeffect](https://github.com/pkeffect); multiplayer server hardened and deployed by Anubhav Raj. See [LICENSE](./LICENSE).

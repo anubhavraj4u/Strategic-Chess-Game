@@ -86,12 +86,12 @@ class ChessUI {
         // We use a set to track sounds that fail to load so we don't keep trying them
         this.disabledSounds = new Set();
         this.sounds = {
-            move: new Audio('audio/beat1.wav'),
-            capture: new Audio('audio/fire.wav'),
-            check: new Audio('audio/ufo-small.wav'),
-            gameStart: new Audio('audio/extra-player.wav'),
-            gameOver: new Audio('audio/ufo-large.wav'),
-            promote: new Audio('audio/thrust.wav')
+            move: new Audio('audio/move.wav'),
+            capture: new Audio('audio/capture.wav'),
+            check: new Audio('audio/check.wav'),
+            gameStart: new Audio('audio/game-start.wav'),
+            gameOver: new Audio('audio/game-over.wav'),
+            promote: new Audio('audio/promote.wav')
         };
 
         // Pre-load attempt (optional, helps browsers cache)
