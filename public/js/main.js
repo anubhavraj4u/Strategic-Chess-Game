@@ -55,7 +55,10 @@ document.addEventListener('DOMContentLoaded', () => {
             onSync: (state) => {
                 game.fromJSON(state);
                 ui.createBoard(game, selectedSquare, onSquareClick);
-                if (game.gameOver) updateAll();
+                if (game.gameOver) {
+                    localStorage.removeItem('chess_last_room');
+                    updateAll();
+                }
             },
             onGameStart: (myColor) => {
                 isGameStarted = true;
@@ -73,6 +76,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ui.showNetCreated(roomId);
             },
             onResign: (color) => {
+                if (color === myNetColor) return; // we resigned ourselves, already handled
                 alert(`Opponent (${color}) Resigned!`);
                 game.resign(color);
                 clock.stop();
@@ -106,6 +110,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 ui.setSpectatorMode();
                 ui.createBoard(game, selectedSquare, onSquareClick);
             },
+            onRoomError: () => {
+                ui.resetNetPanel();
+            },
             onStatus: (msg) => {
                 ui.updateNetStatus(msg);
             }
@@ -123,7 +130,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
     ui.bindStart(() => {
         if (opponentMode === 'p2p') {
-            alert("For Online Play, use the connection panel above.");
+            if (isGameStarted && !game.gameOver) {
+                alert("Finish or resign the current online game first.");
+                return;
+            }
+            // Leave the finished room and show Create / Join again
+            localStorage.removeItem('chess_last_room');
+            if (netGame) netGame.leaveRoom();
+            isGameStarted = false;
+            myNetColor = 'white';
+            selectedSquare = null;
+            game.initBoard();
+            clock.stop();
+            clock.reset();
+            ui.clearDisconnectTimer();
+            ui.resetNetPanel();
+            ui.createBoard(game, selectedSquare, onSquareClick);
+            updateAll();
             return;
         }
         game.initBoard();

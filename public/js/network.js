@@ -82,6 +82,12 @@ class NetworkGame {
         });
 
         this.socket.on('error_message', (msg) => {
+            if (msg === 'Room not found') {
+                // Old/expired room: forget it and go back to Create / Join
+                localStorage.removeItem('chess_last_room');
+                this.roomId = null;
+                if (this.callbacks.onRoomError) this.callbacks.onRoomError();
+            }
             alert(msg);
         });
     }
@@ -118,6 +124,14 @@ class NetworkGame {
         if (this.socket && this.roomId) {
             this.socket.emit('draw_response', { roomId: this.roomId, accepted });
         }
+    }
+
+    leaveRoom() {
+        if (this.socket && this.roomId) {
+            this.socket.emit('leave_room', { roomId: this.roomId });
+        }
+        this.roomId = null;
+        this.myColor = null;
     }
 
     saveRoomId(id) {

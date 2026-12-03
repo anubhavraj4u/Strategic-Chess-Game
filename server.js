@@ -41,6 +41,21 @@ app.use(express.static(path.join(__dirname, 'public')));
 // --- SOCKET LOGIC ---
 const rooms = new Map();
 const DISCONNECT_GRACE_PERIOD = 30000;
+const FINISHED_ROOM_TTL = 60000; // delete finished rooms after 1 minute
+
+function scheduleRoomCleanup(roomId) {
+    const room = rooms.get(roomId);
+    if (!room || room.cleanupTimer) return;
+    room.cleanupTimer = setTimeout(() => {
+        rooms.delete(roomId);
+        console.log(`Room ${roomId} removed (game finished).`);
+    }, FINISHED_ROOM_TTL);
+}
+
+// A socket should only be in one game room at a time
+function leaveGameRooms(socket) {
+    socket.rooms.forEach(r => { if (r !== socket.id) socket.leave(r); });
+}
 
 io.on('connection', (socket) => {
     console.log('User connected:', socket.id);
@@ -49,6 +64,7 @@ io.on('connection', (socket) => {
     socket.on('create_room', ({ userId }) => {
         const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
         const game = new ChessGame();
+        leaveGameRooms(socket);
 
         rooms.set(roomId, {
             game: game,
@@ -74,6 +90,7 @@ io.on('connection', (socket) => {
             return;
         }
 
+        leaveGameRooms(socket);
         socket.join(roomId);
 
         // 1. Reconnect White
@@ -140,6 +157,7 @@ io.on('connection', (socket) => {
 
             if (room.game.gameOver) {
                 io.to(roomId).emit('sync_state', room.game.toJSON());
+                scheduleRoomCleanup(roomId);
             }
         }
     });
@@ -165,6 +183,7 @@ io.on('connection', (socket) => {
             room.game.status = 'stalemate';
             room.game.winner = 'draw (agreement)';
             io.to(roomId).emit('sync_state', room.game.toJSON());
+            scheduleRoomCleanup(roomId);
         } else {
             if (!room.black) return;
             const target = (socket.id === room.white.socketId) ? room.black.socketId : room.white.socketId;
@@ -174,7 +193,7 @@ io.on('connection', (socket) => {
 
     socket.on('resign', ({ roomId }) => {
         const room = rooms.get(roomId);
-        if (!room) return;
+        if (!room || room.game.gameOver) return;
 
         let resigningColor = null;
         if (room.white && socket.id === room.white.socketId) resigningColor = 'white';
@@ -183,7 +202,13 @@ io.on('connection', (socket) => {
         if (resigningColor) {
             room.game.resign(resigningColor);
             io.to(roomId).emit('player_resigned', resigningColor);
+            scheduleRoomCleanup(roomId);
         }
+    });
+
+    // --- LEAVE (player clicked New Game after a finished online game) ---
+    socket.on('leave_room', ({ roomId } = {}) => {
+        if (typeof roomId === 'string') socket.leave(roomId);
     });
 
     // --- DISCONNECT HANDLING ---

@@ -689,6 +689,15 @@ class ChessUI {
         this.netStep3.style.display = 'none';
     }
 
+    resetNetPanel() {
+        this.netStep1.style.display = 'flex';
+        this.netStep2.style.display = 'none';
+        this.netStep3.style.display = 'none';
+        this.netRoomInput.value = '';
+        this.netStatus.innerText = "Create a new room or join one";
+        this.netStatus.style.color = "#aaa";
+    }
+
     updateNetStatus(msg) {
         this.netStatus.innerText = msg;
     }
